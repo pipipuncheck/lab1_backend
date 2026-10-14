@@ -1,0 +1,4 @@
+{broken json
+{"submission_id":"bad-001","student_id":"","assignment_id":"assignment-demo","submitted_at":"2026-10-14T10:00:00+03:00","text":"","code":"","ai_used":false,"ai_declaration":null}
+{"submission_id":"bad-002","student_id":"student-demo","assignment_id":"assignment-demo","submitted_at":"2026-10-14T10:00:00","text":"timestamp without timezone","code":"","ai_used":false,"ai_declaration":null}
+{"submission_id":"bad-003","student_id":"student-demo","assignment_id":"assignment-demo","submitted_at":"2026-10-14T10:00:00+03:00","text":"","code":"","ai_used":true,"ai_declaration":null}

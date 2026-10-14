@@ -1,0 +1,6 @@
+{
+  "assignment-demo": {
+    "requirements": ["Сдать текст и код", "Указать декларацию ИИ при использовании"],
+    "allowed_templates": ["print('hello')"]
+  }
+}
