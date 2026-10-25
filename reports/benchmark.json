@@ -1,0 +1,229 @@
+{
+  "meta": {
+    "seed": 20261025,
+    "repeats": 3,
+    "sizes": [
+      100,
+      1000,
+      5000
+    ],
+    "python": "3.13",
+    "corpus_submissions": 33,
+    "corpus_pairs": 44,
+    "config": {
+      "method": "hybrid",
+      "ngram": 3,
+      "template_aware": true,
+      "review_threshold": 0.55,
+      "min_shared_grams": 1,
+      "max_df_ratio": 0.25,
+      "cache_size": 0,
+      "ast_block_evidence_limit": 8
+    }
+  },
+  "pipeline": [
+    {
+      "records": 100,
+      "runs": [
+        {
+          "wall_ms": 183.28,
+          "peak_mb": 3.161
+        },
+        {
+          "wall_ms": 166.35,
+          "peak_mb": 3.033
+        },
+        {
+          "wall_ms": 163.39,
+          "peak_mb": 3.03
+        }
+      ],
+      "median_ms": 166.35,
+      "mean_ms": 171.0,
+      "stdev_ms": 8.76,
+      "median_peak_mb": 3.033,
+      "max_peak_mb": 3.161
+    },
+    {
+      "records": 1000,
+      "runs": [
+        {
+          "wall_ms": 1781.38,
+          "peak_mb": 29.876
+        },
+        {
+          "wall_ms": 1806.5,
+          "peak_mb": 29.912
+        },
+        {
+          "wall_ms": 1782.59,
+          "peak_mb": 29.903
+        }
+      ],
+      "median_ms": 1782.59,
+      "mean_ms": 1790.16,
+      "stdev_ms": 11.57,
+      "median_peak_mb": 29.903,
+      "max_peak_mb": 29.912
+    },
+    {
+      "records": 5000,
+      "runs": [
+        {
+          "wall_ms": 9466.94,
+          "peak_mb": 148.79
+        },
+        {
+          "wall_ms": 9407.16,
+          "peak_mb": 148.791
+        },
+        {
+          "wall_ms": 9415.09,
+          "peak_mb": 148.791
+        }
+      ],
+      "median_ms": 9415.09,
+      "mean_ms": 9429.73,
+      "stdev_ms": 26.51,
+      "median_peak_mb": 148.791,
+      "max_peak_mb": 148.791
+    }
+  ],
+  "index_experiment": [
+    {
+      "records": 100,
+      "queries": 8,
+      "repeats": 3,
+      "index_build_ms": 142.34,
+      "median_full_ms": 2.108,
+      "median_indexed_ms": 0.658,
+      "speedup": 3.2,
+      "mean_recall_at_5": 0.825,
+      "min_recall_at_5": 0.0,
+      "mean_recall_relevant": 1.0,
+      "min_recall_relevant": 1.0,
+      "mean_candidate_reduction": 0.8056,
+      "median_full_comparisons": 45,
+      "median_indexed_candidates": 9,
+      "index": {
+        "inventory": {
+          "assignment_id": "inventory",
+          "version": 27,
+          "documents": 27,
+          "grams": 285,
+          "postings": 2004,
+          "estimated_memory_bytes": 196432,
+          "fingerprint": "dcebcfa7a98f1059"
+        },
+        "stats-basic": {
+          "assignment_id": "stats-basic",
+          "version": 46,
+          "documents": 46,
+          "grams": 446,
+          "postings": 2844,
+          "estimated_memory_bytes": 293456,
+          "fingerprint": "edbc8767fdd498ce"
+        },
+        "text-frequency": {
+          "assignment_id": "text-frequency",
+          "version": 27,
+          "documents": 27,
+          "grams": 370,
+          "postings": 2475,
+          "estimated_memory_bytes": 250944,
+          "fingerprint": "0d18aa8f05b884d9"
+        }
+      }
+    },
+    {
+      "records": 1000,
+      "queries": 8,
+      "repeats": 3,
+      "index_build_ms": 1418.04,
+      "median_full_ms": 24.66,
+      "median_indexed_ms": 6.211,
+      "speedup": 3.97,
+      "mean_recall_at_5": 0.875,
+      "min_recall_at_5": 0.0,
+      "mean_recall_relevant": 1.0,
+      "min_recall_relevant": 1.0,
+      "mean_candidate_reduction": 0.8064,
+      "median_full_comparisons": 459,
+      "median_indexed_candidates": 93,
+      "index": {
+        "inventory": {
+          "assignment_id": "inventory",
+          "version": 270,
+          "documents": 270,
+          "grams": 285,
+          "postings": 20040,
+          "estimated_memory_bytes": 1318336,
+          "fingerprint": "d12579d82074ac7a"
+        },
+        "stats-basic": {
+          "assignment_id": "stats-basic",
+          "version": 460,
+          "documents": 460,
+          "grams": 446,
+          "postings": 28894,
+          "estimated_memory_bytes": 1960736,
+          "fingerprint": "79af9db2f32b6b23"
+        },
+        "text-frequency": {
+          "assignment_id": "text-frequency",
+          "version": 270,
+          "documents": 270,
+          "grams": 370,
+          "postings": 24750,
+          "estimated_memory_bytes": 1384112,
+          "fingerprint": "6e48afcf12bcd9f4"
+        }
+      }
+    },
+    {
+      "records": 5000,
+      "queries": 8,
+      "repeats": 3,
+      "index_build_ms": 7258.48,
+      "median_full_ms": 130.874,
+      "median_indexed_ms": 32.207,
+      "speedup": 4.06,
+      "mean_recall_at_5": 0.875,
+      "min_recall_at_5": 0.0,
+      "mean_recall_relevant": 1.0,
+      "min_recall_relevant": 1.0,
+      "mean_candidate_reduction": 0.8082,
+      "median_full_comparisons": 2279,
+      "median_indexed_candidates": 456,
+      "index": {
+        "inventory": {
+          "assignment_id": "inventory",
+          "version": 1359,
+          "documents": 1359,
+          "grams": 285,
+          "postings": 100868,
+          "estimated_memory_bytes": 5595584,
+          "fingerprint": "ca21479122c29ee8"
+        },
+        "stats-basic": {
+          "assignment_id": "stats-basic",
+          "version": 2280,
+          "documents": 2280,
+          "grams": 446,
+          "postings": 143792,
+          "estimated_memory_bytes": 7412512,
+          "fingerprint": "58f3b0f33ac65248"
+        },
+        "text-frequency": {
+          "assignment_id": "text-frequency",
+          "version": 1361,
+          "documents": 1361,
+          "grams": 370,
+          "postings": 124747,
+          "estimated_memory_bytes": 5956272,
+          "fingerprint": "58e1f2b437454a36"
+        }
+      }
+    }
+  ]
+}
