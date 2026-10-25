@@ -4,9 +4,31 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+CompletionOrigin = Literal[
+    "original",
+    "exact_copy",
+    "renamed",
+    "reformatted",
+    "template",
+    "independent",
+    "edge_case",
+]
+
+
+class SubmissionProvenance(BaseModel):
+    """Происхождение учебного примера; не является вердиктом о плагиате."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    origin: CompletionOrigin = "original"
+    parent_submission_id: str | None = None
+    derivation_relation: bool = False
+    uses_template: bool = False
+    notes: str | None = None
 
 
 class SubmissionInput(BaseModel):
@@ -22,6 +44,9 @@ class SubmissionInput(BaseModel):
     code: str = ""
     ai_used: bool = False
     ai_declaration: str | None = None
+    family_id: str | None = None
+    version: int = Field(default=1, ge=1)
+    provenance: SubmissionProvenance | None = None
 
     @field_validator("submission_id", "student_id", "assignment_id")
     @classmethod
@@ -52,6 +77,29 @@ class SubmissionInput(BaseModel):
 
 
 @dataclass(frozen=True)
+class Provenance:
+    """Доменное происхождение примера."""
+
+    origin: CompletionOrigin = "original"
+    parent_submission_id: str | None = None
+    derivation_relation: bool = False
+    uses_template: bool = False
+    notes: str | None = None
+
+    @classmethod
+    def from_input(cls, value: SubmissionProvenance | None) -> "Provenance | None":
+        if value is None:
+            return None
+        return cls(
+            origin=value.origin,
+            parent_submission_id=value.parent_submission_id,
+            derivation_relation=value.derivation_relation,
+            uses_template=value.uses_template,
+            notes=value.notes,
+        )
+
+
+@dataclass(frozen=True)
 class Submission:
     """Доменная сдача: неизменяемый объект, независимый от Pydantic."""
 
@@ -64,6 +112,9 @@ class Submission:
     ai_used: bool
     ai_declaration: str | None
     content_hash: str
+    family_id: str | None = None
+    version: int = 1
+    provenance: Provenance | None = None
 
     @classmethod
     def from_input(cls, value: SubmissionInput, content_hash: str) -> "Submission":
@@ -77,6 +128,9 @@ class Submission:
             ai_used=value.ai_used,
             ai_declaration=value.ai_declaration,
             content_hash=content_hash,
+            family_id=value.family_id,
+            version=value.version,
+            provenance=Provenance.from_input(value.provenance),
         )
 
 
@@ -85,6 +139,8 @@ class Assignment:
     assignment_id: str
     requirements: tuple[str, ...] = ()
     allowed_templates: tuple[str, ...] = ()
+    template_code: str = ""
+    template_version: str = "1"
 
 
 @dataclass(frozen=True)

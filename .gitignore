@@ -11,3 +11,7 @@ build/
 .idea/
 .vscode/
 .DS_Store
+.tmp/
+.dsh-office-*/
+pytest-cache-files-*/
+pytest-of-*/

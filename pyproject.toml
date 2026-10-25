@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lab1-backend"
-version = "0.1.0"
-description = "Лабораторная работа 1: приём работ и расширяемые анализаторы (Backend)"
+name = "lab2-backend"
+version = "0.2.0"
+description = "Лабораторная работа 2: анализ сходства и оценка качества (Backend)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pydantic>=2.6,<3"]
@@ -15,6 +15,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 lab1-import = "lab1.cli:main"
+lab2 = "lab2.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

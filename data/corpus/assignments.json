@@ -1,0 +1,32 @@
+{
+  "stats-basic": {
+    "requirements": [
+      "Прочитать целые числа из stdin",
+      "Вывести count, sum, min, max, mean",
+      "Обработать пустой ввод"
+    ],
+    "allowed_templates": [],
+    "template_version": "1.0",
+    "template_code": "import sys\n\ndef read_numbers():\n    text = sys.stdin.read()\n    return [int(part) for part in text.split()]\n\ndef main():\n    numbers = read_numbers()\n    print(numbers)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "text-frequency": {
+    "requirements": [
+      "Прочитать текст из stdin",
+      "Посчитать частоты слов",
+      "Вывести top-5 с сортировкой по частоте и слову"
+    ],
+    "allowed_templates": [],
+    "template_version": "1.0",
+    "template_code": "import sys\n\ndef read_text():\n    return sys.stdin.read()\n\ndef main():\n    text = read_text()\n    print(text)\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "inventory": {
+    "requirements": [
+      "Реализовать Inventory.add и Inventory.total",
+      "Поддержать несколько позиций и повторное добавление",
+      "Показать демонстрационный сценарий"
+    ],
+    "allowed_templates": [],
+    "template_version": "1.0",
+    "template_code": "import sys\n\nclass Inventory:\n    def __init__(self):\n        self.items = []\n\n    def add(self, name, quantity):\n        pass\n\n    def total(self):\n        return 0\n\ndef main():\n    inventory = Inventory()\n    inventory.add(\"pen\", 3)\n    print(inventory.total())\n\nif __name__ == \"__main__\":\n    main()\n"
+  }
+}
