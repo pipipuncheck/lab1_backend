@@ -1,3 +1,68 @@
+# Лабораторная работа 3 — Backend
+
+Текущая версия проекта: конкурентный исполнитель анализа, PostgreSQL,
+FastAPI и idempotентная история заданий. Ниже сохранено описание ЛР 2 —
+её код и теги (`stage-a`, `lab-2`) остались в истории репозитория.
+
+## ЛР 3: исполнитель и состояние
+
+Траектория **Backend**, основной уровень + углубление (уникальное
+ограничение idempotency_key и тест гонки). Что добавлено:
+
+- `lab3.models` — `AnalysisJob` (job_id, submission_id, submission_hash,
+  analyzer_id, config_hash, status, attempt_no, timestamps), `AnalysisRequest`,
+  `Principal`;
+- `lab3.executor` — asyncio-очередь с `concurrency_limit`/`queue_limit`,
+  тайм-аут, отмена до старта и во время выполнения, `ThreadPoolExecutor` для
+  синхронного `analyze`, `CancelledError` не проглатывается;
+- `lab3.adapters` — управляемый тестовый адаптер (задержка, барьер, ошибка,
+  зависание) и обёртка анализаторов ЛР 1;
+- `lab3.persistence` — SQLAlchemy/PostgreSQL и in-memory хранилища с одним
+  контрактом; `report + succeeded` пишутся в одной транзакции;
+- `lab3.service` — постановка, опрос, отмена, idempotency, attempt_no и
+  восстановление незавершённых попыток после рестарта;
+- `lab3.api` — FastAPI: `POST /submissions`, `POST /submissions/{id}/analysis`,
+  `GET /jobs/{id}`, `GET /submissions/{id}/reports`, `POST /jobs/{id}/cancel`;
+- `lab3.auth` — тестовый auth-адаптер с непрозрачными токенами из
+  `LAB3_AUTH_TOKENS`; student видит свою сдачу, teacher — своё задание;
+  недоступный объект отдаётся как 404;
+- Alembic-миграция `migrations/versions/0001_initial.py`.
+
+Политика ошибок — **collect-errors**: один упавший адаптер не теряет
+результаты остальных заданий. Незавершённые (`pending`/`running`) задания
+после рестарта получают `failed` с кодом `interrupted_by_restart`, история
+сохраняется. Очередь находится в одном процессе и не durable — это явно
+указанное ограничение основного уровня.
+
+### Запуск ЛР 3
+
+```bash
+# PostgreSQL (Docker)
+docker run -d --name lab3-pg -e POSTGRES_USER=lab3 -e POSTGRES_PASSWORD=lab3 \
+  -e POSTGRES_DB=lab3 -p 55432:5432 postgres:17
+
+# Токены — из локальной конфигурации, шаблон в config/auth.example.json
+$env:LAB3_DATABASE_URL='postgresql+psycopg://lab3:lab3@127.0.0.1:55432/lab3'
+$env:LAB3_AUTH_TOKENS='{"student-token":{"role":"student","subject_id":"student-1"},"teacher-token":{"role":"teacher","subject_id":"teacher-1","assignment_id":"assignment-demo"}}'
+
+alembic upgrade head
+python -m pip install -e ".[dev]"
+pytest -q
+uvicorn lab3.server:app --factory
+python -m lab3.benchmark
+```
+
+Проверки (76 тестов): лимит 3 на 20 заданиях, переполнение очереди,
+отмена до старта и во время выполнения, тайм-аут, ошибка адаптера,
+идемпотентность и конфликт нагрузки, гонка за один ключ (уникальное
+ограничение БД), rollback, чтение после перезапуска, чужие отчёты и
+teacher другого задания.
+
+Подробный отчёт: [reports/lab3-report.md](reports/lab3-report.md),
+измерения — `reports/lab3-benchmark.json`.
+
+---
+
 # Лабораторная работа 2 — Backend
 
 Расширение проекта ЛР 1: анализ сходства сдач, учебный корпус с
@@ -108,11 +173,14 @@ fingerprint конфигурации и версией индекса; при о
 
 ```
 src/lab1/        приём и доменная модель ЛР 1
-src/lab2/        признаки, сервис, индекс, кеш, оценка, CLI
-data/corpus/     учебный корпус
+src/lab2/        признаки, сервис, индекс, кеш, оценка, CLI (ЛР 2)
+src/lab3/        исполнитель, API, хранилище, auth, бенчмарк (ЛР 3)
+data/corpus/     учебный корпус ЛР 2
+config/          шаблон локальной конфигурации токенов
+migrations/      Alembic-схема ЛР 3
 scripts/         генератор корпуса, графики, сборка отчёта
-tests/           контракты, признаки, сервис, индекс, кеш, оценка, CLI
-reports/         отчёт, метрики, графики
+tests/           контракты ЛР 1–3 и интеграционные тесты API
+reports/         отчёты, метрики, графики, бенчмарк ЛР 3
 ```
 
 ## Ограничения

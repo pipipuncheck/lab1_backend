@@ -1,0 +1,141 @@
+{
+  "meta": {
+    "seed": 20261203,
+    "jobs": 20,
+    "repeats": 3,
+    "concurrency": 3,
+    "io_delay_seconds": 0.05,
+    "cpu_limit": 2000,
+    "load_model": "20 независимых заданий; I/O — управляемая задержка 50 мс; CPU — детерминированный перебор простых чисел до 2000",
+    "python": "3.13"
+  },
+  "results": [
+    {
+      "workload": "io_delay_50ms",
+      "mode": "sequential",
+      "runs": [
+        {
+          "wall_seconds": 1.0533,
+          "throughput_jobs_per_second": 18.99,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 1.0508,
+          "throughput_jobs_per_second": 19.03,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 1.0514,
+          "throughput_jobs_per_second": 19.02,
+          "errors": 0
+        }
+      ],
+      "median_seconds": 1.0514,
+      "mean_seconds": 1.0518,
+      "throughput_jobs_per_second": 19.02,
+      "errors": 0
+    },
+    {
+      "workload": "io_delay_50ms",
+      "mode": "threads",
+      "runs": [
+        {
+          "wall_seconds": 0.37,
+          "throughput_jobs_per_second": 54.06,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.3727,
+          "throughput_jobs_per_second": 53.67,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.3703,
+          "throughput_jobs_per_second": 54.0,
+          "errors": 0
+        }
+      ],
+      "median_seconds": 0.3703,
+      "mean_seconds": 0.371,
+      "throughput_jobs_per_second": 54.01,
+      "errors": 0
+    },
+    {
+      "workload": "cpu_primes",
+      "mode": "sequential",
+      "runs": [
+        {
+          "wall_seconds": 0.0205,
+          "throughput_jobs_per_second": 975.0,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.0141,
+          "throughput_jobs_per_second": 1420.13,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.0127,
+          "throughput_jobs_per_second": 1574.69,
+          "errors": 0
+        }
+      ],
+      "median_seconds": 0.0141,
+      "mean_seconds": 0.0158,
+      "throughput_jobs_per_second": 1418.44,
+      "errors": 0
+    },
+    {
+      "workload": "cpu_primes",
+      "mode": "threads",
+      "runs": [
+        {
+          "wall_seconds": 0.0139,
+          "throughput_jobs_per_second": 1434.1,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.0137,
+          "throughput_jobs_per_second": 1461.35,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.013,
+          "throughput_jobs_per_second": 1533.85,
+          "errors": 0
+        }
+      ],
+      "median_seconds": 0.0137,
+      "mean_seconds": 0.0135,
+      "throughput_jobs_per_second": 1459.85,
+      "errors": 0
+    },
+    {
+      "workload": "cpu_primes",
+      "mode": "processes",
+      "runs": [
+        {
+          "wall_seconds": 0.8899,
+          "throughput_jobs_per_second": 22.47,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.8845,
+          "throughput_jobs_per_second": 22.61,
+          "errors": 0
+        },
+        {
+          "wall_seconds": 0.8804,
+          "throughput_jobs_per_second": 22.72,
+          "errors": 0
+        }
+      ],
+      "median_seconds": 0.8845,
+      "mean_seconds": 0.8849,
+      "throughput_jobs_per_second": 22.61,
+      "errors": 0
+    }
+  ],
+  "chosen_mode": "threads",
+  "choice_reason": "Для сервисных анализаторов ЛР 1 преобладает короткая CPU-работа и I/O адаптера: потоки дают выигрыш без IPC и pickling. Для тяжёлого CPU-перебора процессы обходят GIL; это отдельный режим бенчмарка."
+}

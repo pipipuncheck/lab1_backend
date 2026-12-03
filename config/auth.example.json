@@ -1,0 +1,11 @@
+{
+  "replace-with-student-token": {
+    "role": "student",
+    "subject_id": "student-1"
+  },
+  "replace-with-teacher-token": {
+    "role": "teacher",
+    "subject_id": "teacher-1",
+    "assignment_id": "assignment-demo"
+  }
+}

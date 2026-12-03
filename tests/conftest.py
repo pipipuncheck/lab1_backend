@@ -1,14 +1,40 @@
+import asyncio
 import json
+import os
+import selectors
 import shutil
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
+from lab1.analyzers import LengthAnalyzer
+from lab1.models import AnalysisContext, Assignment, Submission
 from lab2.corpus import load_corpus
 from lab2.models import AnalyzerConfig
 from lab2.service import SimilarityService
 from lab2.similarity import SimilarityEngine
+from lab3.adapters import ControlledAnalyzer, Lab1AnalyzerAdapter
+from lab3.api import create_app
+from lab3.app import DEFAULT_DSN
+from lab3.auth import TokenEntry, StaticTokenAuth
+from lab3.executor import JobExecutor
+from lab3.models import AnalysisJob, JobStatus
+from lab3.persistence import Base, InMemoryJobStore
+from lab3.service import AnalysisJobService
+
+
+class _SelectorLoopPolicy(asyncio.DefaultEventLoopPolicy):
+    """psycopg async не работает с ProactorEventLoop на Windows."""
+
+    def new_event_loop(self):
+        return asyncio.SelectorEventLoop(selectors.SelectSelector())
+
+
+asyncio.set_event_loop_policy(_SelectorLoopPolicy())
 
 # В ограниченном окружении каталог pytest tmp_path получает ACL, который
 # запрещает запись. Используем обычный каталог workspace без режима 0700.
@@ -62,3 +88,104 @@ def valid_record():
 @pytest.fixture
 def valid_line(valid_record):
     return json.dumps(valid_record, ensure_ascii=False)
+
+
+# --- ЛР 3 ---------------------------------------------------------------
+
+@pytest.fixture
+def controlled():
+    return ControlledAnalyzer()
+
+
+@pytest.fixture
+def lab3_tokens():
+    return {
+        "tok-student-1": TokenEntry(role="student", subject_id="student-1"),
+        "tok-student-2": TokenEntry(role="student", subject_id="student-2"),
+        "tok-teacher-1": TokenEntry(
+            role="teacher", subject_id="teacher-1", assignment_id="assignment-demo"
+        ),
+        "tok-teacher-2": TokenEntry(
+            role="teacher", subject_id="teacher-2", assignment_id="other-assignment"
+        ),
+    }
+
+
+@pytest.fixture
+def lab3_auth(lab3_tokens):
+    return StaticTokenAuth(lab3_tokens)
+
+
+@pytest.fixture
+def lab3_submission():
+    return Submission(
+        submission_id="lab3-sub-1",
+        student_id="student-1",
+        assignment_id="assignment-demo",
+        submitted_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
+        text="Текст сдачи",
+        code="x = 1\nprint(x)\n",
+        ai_used=False,
+        ai_declaration=None,
+        content_hash="hash-lab3-1",
+    )
+
+
+@pytest.fixture
+def lab3_context():
+    return AnalysisContext(
+        assignment=Assignment(assignment_id="assignment-demo"), metadata={}
+    )
+
+
+@pytest.fixture
+def lab3_job_factory():
+    def make(job_id: str, submission_id: str = "lab3-sub-1", analyzer_id: str = "controlled"):
+        return AnalysisJob(
+            job_id=job_id,
+            submission_id=submission_id,
+            submission_hash="hash-lab3-1",
+            analyzer_id=analyzer_id,
+            config_hash="cfg-1",
+            idempotency_key=f"idem-{job_id}",
+            payload_fingerprint="fp-1",
+            status=JobStatus.PENDING,
+            attempt_no=1,
+            created_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
+        )
+
+    return make
+
+
+@pytest.fixture
+def lab3_app_factory(controlled, lab3_auth):
+    def factory(*, concurrency_limit=3, queue_limit=4, timeout_seconds=1.0):
+        store = InMemoryJobStore()
+        analyzers = {
+            "controlled": controlled,
+            "length": Lab1AnalyzerAdapter(LengthAnalyzer()),
+        }
+        executor = JobExecutor(
+            analyzers,
+            concurrency_limit=concurrency_limit,
+            queue_limit=queue_limit,
+            timeout_seconds=timeout_seconds,
+        )
+        service = AnalysisJobService(store, executor, analyzers)
+        executor.set_callbacks(service.on_start, service.on_complete)
+        return create_app(service, lab3_auth)
+
+    return factory
+
+
+@pytest_asyncio.fixture
+async def sql_session_factory():
+    """Изолированная схема в реальном PostgreSQL (LAB3_DATABASE_URL)."""
+    dsn = os.getenv("LAB3_DATABASE_URL", DEFAULT_DSN)
+    engine = create_async_engine(dsn, pool_pre_ping=True)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    yield factory
+    await engine.dispose()
