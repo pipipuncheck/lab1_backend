@@ -1,0 +1,51 @@
+name: lab4-backend
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lab4}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-lab4}
+    volumes:
+      - lab4-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LAB3_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lab4}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-lab4}
+      LAB3_AUTH_TOKENS: ${LAB3_AUTH_TOKENS:?set LAB3_AUTH_TOKENS in .env}
+      LAB4_RECOVERY_MODE: ${LAB4_RECOVERY_MODE:-requeue}
+      LAB4_MAX_ATTEMPTS: ${LAB4_MAX_ATTEMPTS:-3}
+      LAB4_RETRY_BASE_DELAY: ${LAB4_RETRY_BASE_DELAY:-0.05}
+      LAB4_RETRY_MAX_DELAY: ${LAB4_RETRY_MAX_DELAY:-1.0}
+      LAB4_RETRY_JITTER: ${LAB4_RETRY_JITTER:-0.2}
+      LAB4_RETRY_SEED: ${LAB4_RETRY_SEED:-20261210}
+      PORT: ${PORT:-8000}
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health/ready' % os.environ.get('PORT','8000'), timeout=2)",
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  lab4-pgdata:

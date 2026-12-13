@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "lab": "4",
+    "policy": {
+      "max_attempts": 3,
+      "base_delay": 0.02,
+      "max_delay": 0.2,
+      "jitter_ratio": 0.2,
+      "seed": 20261210,
+      "retry_on_timeout": true,
+      "policy": "exponential_backoff_with_seeded_jitter"
+    },
+    "timestamp": "2026-12-13T19:38:29.827986+00:00"
+  },
+  "scenarios": {
+    "transient_then_success": {
+      "status": "succeeded",
+      "calls": 3,
+      "attempts": [
+        "failed",
+        "failed",
+        "succeeded"
+      ],
+      "delays_ms": [
+        23.33,
+        42.41
+      ],
+      "canonical_reports": 1
+    },
+    "retry_exhausted": {
+      "status": "failed",
+      "error_code": "retry_exhausted",
+      "calls": 3,
+      "attempts": [
+        "failed",
+        "failed",
+        "failed"
+      ],
+      "delays_ms": [
+        23.33,
+        42.41
+      ]
+    },
+    "permanent_error": {
+      "status": "failed",
+      "error_code": "permanent_analyzer_error",
+      "calls": 1,
+      "attempts": [
+        "failed"
+      ],
+      "delays_ms": []
+    },
+    "crash_before_save": {
+      "after_crash_status": "running",
+      "reports_before_recovery": 0,
+      "recovery": {
+        "scanned": 1,
+        "requeued": 1,
+        "already_saved": 0,
+        "failed_mode": 0
+      },
+      "final_status": "succeeded",
+      "canonical_reports": 1,
+      "attempts": [
+        {
+          "no": 1,
+          "status": "succeeded",
+          "error": null
+        },
+        {
+          "no": 2,
+          "status": "interrupted",
+          "error": "interrupted_by_restart"
+        },
+        {
+          "no": 3,
+          "status": "succeeded",
+          "error": null
+        }
+      ]
+    },
+    "crash_after_save": {
+      "status": "succeeded",
+      "reports_after_repeat_write": 1,
+      "recovery_scanned": 0
+    },
+    "readiness": {
+      "before": {
+        "ready": true,
+        "reason": "ok"
+      },
+      "database_down": {
+        "ready": false,
+        "reason": "database_unavailable"
+      }
+    },
+    "throughput_50_jobs": {
+      "jobs": 50,
+      "elapsed_seconds": 0.1508,
+      "throughput_jobs_per_second": 331.58,
+      "succeeded": 50,
+      "failed": 0,
+      "summary": {
+        "jobs_total": 50,
+        "jobs_by_status": {
+          "pending": 0,
+          "running": 0,
+          "succeeded": 50,
+          "failed": 0,
+          "cancelled": 0,
+          "timed_out": 0
+        },
+        "attempts_total": 60,
+        "retries": 10,
+        "retried_jobs": 10,
+        "processing_ms": {
+          "avg": 7.14,
+          "median": 0.0,
+          "p95": 36.0,
+          "max": 45
+        },
+        "error_codes": {
+          "transient_analyzer_error": 10
+        }
+      }
+    }
+  }
+}

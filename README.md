@@ -1,10 +1,77 @@
-# Лабораторная работа 3 — Backend
+# Лабораторные работы 1–4 — Backend
 
-Текущая версия проекта: конкурентный исполнитель анализа, PostgreSQL,
-FastAPI и idempotентная история заданий. Ниже сохранено описание ЛР 2 —
-её код и теги (`stage-a`, `lab-2`) остались в истории репозитория.
+Текущий релиз: **release-1.0** (ЛР 4 — надёжность, восстановление, ручной
+разбор и воспроизводимый релиз). Ниже сохранены разделы ЛР 3 и ЛР 2:
+их код, теги (`stage-a`, `lab-2`, `lab-3`) и отчёты остаются в истории.
+
+## ЛР 4: надёжность и релиз
+
+Траектория **Backend**, основной уровень. Добавлено:
+
+- `lab4.retry` — `permanent`/`transient` ошибки, `max_attempts`,
+  экспоненциальный backoff и детерминированный jitter (`seed`);
+  по умолчанию повторяются только `TransientAnalyzerError` и тайм-ауты;
+- `lab3.executor` — наблюдаемые попытки (`on_attempt_start/end`), повторы,
+  защита от отмены завершающей записи;
+- `lab4.persistence` — таблицы `analysis_attempts` и `teacher_decisions`,
+  идемпотентная запись канонического отчёта, `ping`, восстановление;
+- `lab4.service` — startup-восстановление `queued`/`running` job, решения
+  преподавателя, обратная связь студенту, сводка диагностики;
+- `lab4.logging` — JSON-журнал с белым списком полей
+  (`correlation_id`, `job_id`, `attempt_no`, `status`, `duration_ms`,
+  `error_code`, `analyzer_version`); код сдачи, токены и секреты не пишутся;
+- `lab4.api` — отдельные `/health/live` и `/health/ready`, маршруты решений,
+  `GET /jobs/{id}/attempts`, `GET /diagnostics/summary`;
+- Dockerfile, Compose (API + PostgreSQL), миграции и healthchecks;
+- тесты отказов, восстановления, доступа, журналов и PostgreSQL-контрактов.
+
+### Отказы и восстановление
+
+| Ситуация | Поведение |
+|---|---|
+| `TransientAnalyzerError` | повтор до `max_attempts`, задержка `base·2^(n-1)` + jitter |
+| `PermanentAnalyzerError`, неизвестная ошибка | без повтора, `failed` |
+| тайм-аут | повтор по флагу; запись результата идемпотентна |
+| исчерпание попыток | `error_code=retry_exhausted`, история попыток сохранена |
+| crash после вычисления до сохранения | startup-проход пишет `interrupted`-попытку и ставит job заново |
+| crash после сохранения до подтверждения | канонический отчёт уже один; дубль не создаётся |
+
+Startup-проход выполняет один экземпляр сервиса; worker остаётся в том же
+процессе. Ограничение: очередь не распределённая, второй экземпляр не должен
+одновременно восстанавливать те же job.
+
+### Запуск ЛР 4
+
+```bash
+# 1. Локальные секреты (файл .env не коммитится)
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
+# замените POSTGRES_PASSWORD и LAB3_AUTH_TOKENS
+
+# 2. Релиз целиком
+docker compose up --build
+curl http://127.0.0.1:8000/health/live
+curl http://127.0.0.1:8000/health/ready
+
+# 3. Без Docker (PostgreSQL на 55432)
+$env:LAB3_DATABASE_URL='postgresql+psycopg://lab3:lab3@127.0.0.1:55432/lab3'
+$env:LAB3_AUTH_TOKENS='{"student-token":{"role":"student","subject_id":"student-1"},"teacher-token":{"role":"teacher","subject_id":"teacher-1","assignment_id":"assignment-demo"}}'
+alembic upgrade head
+python -m pytest -q
+python scripts/lab4_demo.py          # reports/lab4-demo.md
+python scripts/lab4_experiments.py   # reports/lab4-experiments.json
+uvicorn lab4.server:app --factory
+```
+
+CLI диагностики: `python -m lab4.cli summary`, `python -m lab4.cli attempts
+<job_id> --assignment assignment-demo`, `python -m lab4.cli decide ...`.
+
+Полный отчёт: [reports/lab4-report.md](reports/lab4-report.md).
+Сценарии отказов: [reports/lab4-experiments.json](reports/lab4-experiments.json).
+
+---
 
 ## ЛР 3: исполнитель и состояние
+
 
 Траектория **Backend**, основной уровень + углубление (уникальное
 ограничение idempotency_key и тест гонки). Что добавлено:
@@ -175,12 +242,15 @@ fingerprint конфигурации и версией индекса; при о
 src/lab1/        приём и доменная модель ЛР 1
 src/lab2/        признаки, сервис, индекс, кеш, оценка, CLI (ЛР 2)
 src/lab3/        исполнитель, API, хранилище, auth, бенчмарк (ЛР 3)
+src/lab4/        повторы, восстановление, решения, диагностика, релиз (ЛР 4)
 data/corpus/     учебный корпус ЛР 2
 config/          шаблон локальной конфигурации токенов
-migrations/      Alembic-схема ЛР 3
-scripts/         генератор корпуса, графики, сборка отчёта
-tests/           контракты ЛР 1–3 и интеграционные тесты API
-reports/         отчёты, метрики, графики, бенчмарк ЛР 3
+migrations/      Alembic-схема ЛР 3–4
+scripts/         генератор корпуса, графики, отчёты, демо и эксперименты ЛР 4
+tests/           контракты ЛР 1–4 и интеграционные тесты API
+reports/         отчёты, метрики, графики, бенчмарк, демо и сценарии отказов
+Dockerfile       образ API с миграциями и healthcheck
+docker-compose.yml  API + PostgreSQL, секреты из .env
 ```
 
 ## Ограничения

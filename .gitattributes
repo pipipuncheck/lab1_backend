@@ -1,0 +1,5 @@
+# Shell-скрипты и Docker-файлы должны попадать в контейнер с LF.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
