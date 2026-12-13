@@ -3,12 +3,15 @@ import json
 import os
 import selectors
 import shutil
+import socket
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 from lab1.analyzers import LengthAnalyzer
@@ -25,6 +28,10 @@ from lab3.executor import JobExecutor
 from lab3.models import AnalysisJob, JobStatus
 from lab3.persistence import Base, InMemoryJobStore
 from lab3.service import AnalysisJobService
+from lab4.app import build_service
+from lab4.logging import StructuredLogger
+from lab4.persistence import Lab4InMemoryStore
+from lab4.retry import RetryPolicy
 
 
 class _SelectorLoopPolicy(asyncio.DefaultEventLoopPolicy):
@@ -182,10 +189,93 @@ def lab3_app_factory(controlled, lab3_auth):
 async def sql_session_factory():
     """Изолированная схема в реальном PostgreSQL (LAB3_DATABASE_URL)."""
     dsn = os.getenv("LAB3_DATABASE_URL", DEFAULT_DSN)
-    engine = create_async_engine(dsn, pool_pre_ping=True)
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.drop_all)
-        await connection.run_sync(Base.metadata.create_all)
+    url = make_url(dsn)
+    host = url.host or "127.0.0.1"
+    port = url.port or 5432
+    try:
+        with socket.create_connection((host, port), timeout=1.0):
+            pass
+    except OSError as exc:
+        pytest.skip(f"PostgreSQL {host}:{port} недоступен: {exc}")
+    engine = create_async_engine(
+        dsn, pool_pre_ping=True, connect_args={"connect_timeout": 3}
+    )
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.drop_all)
+            await connection.run_sync(Base.metadata.create_all)
+    except (OperationalError, OSError) as exc:
+        await engine.dispose()
+        pytest.skip(f"PostgreSQL недоступен: {type(exc).__name__}: {exc}")
     factory = async_sessionmaker(engine, expire_on_commit=False)
     yield factory
     await engine.dispose()
+
+
+# --- ЛР 4 ---------------------------------------------------------------
+
+@pytest.fixture
+def lab4_store():
+    return Lab4InMemoryStore()
+
+
+@pytest.fixture
+def lab4_retry():
+    return RetryPolicy(
+        max_attempts=3,
+        base_delay=0.01,
+        max_delay=0.04,
+        jitter_ratio=0.2,
+        seed=4242,
+        retry_on_timeout=True,
+    )
+
+
+@pytest.fixture
+def lab4_service_factory(controlled, lab3_auth):
+    def factory(
+        *,
+        store=None,
+        analyzers=None,
+        policy=None,
+        sleep=None,
+        assignments=None,
+        concurrency_limit=3,
+        queue_limit=4,
+        timeout_seconds=1.0,
+        logger=None,
+    ):
+        resolved_store = store if store is not None else Lab4InMemoryStore()
+        resolved_analyzers = analyzers if analyzers is not None else {
+            "controlled": controlled,
+            "length": Lab1AnalyzerAdapter(LengthAnalyzer()),
+        }
+        service = build_service(
+            resolved_store,
+            resolved_analyzers,
+            assignments=assignments,
+            concurrency_limit=concurrency_limit,
+            queue_limit=queue_limit,
+            timeout_seconds=timeout_seconds,
+            retry_policy=policy,
+            logger=logger or StructuredLogger("lab4.events"),
+            sleep=sleep,
+        )
+        return service, resolved_store
+
+    return factory
+
+
+@pytest.fixture
+def lab4_app_factory(lab3_auth):
+    from lab4.api import create_app
+
+    def factory(service, *, recover_on_startup=False, recovery_mode="requeue"):
+        return create_app(
+            service,
+            lab3_auth,
+            recover_on_startup=recover_on_startup,
+            recovery_mode=recovery_mode,
+        )
+
+    return factory

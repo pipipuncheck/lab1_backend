@@ -14,14 +14,14 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from lab1.errors import SubmissionConflictError
 from lab1.models import Provenance, Submission
 from lab1.repository import IngestStatus
-from lab3.errors import IdempotencyConflictError
+from lab3.errors import DependencyUnavailableError, IdempotencyConflictError
 from lab3.models import AnalysisJob, JobStatus, StoredReport, utc_now
 
 
@@ -343,8 +343,17 @@ class SqlJobStore:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = session_factory
         self.fail_next_report_write = False
+        self.fail_next_commit = False
+
+    def _maybe_inject_commit_failure(self) -> None:
+        if self.fail_next_commit:
+            self.fail_next_commit = False
+            raise DependencyUnavailableError(
+                "commit не подтверждён; запрос можно безопасно повторить"
+            )
 
     async def add_submission(self, item: Submission) -> IngestStatus:
+        self._maybe_inject_commit_failure()
         async with self._sessions() as session:
             existing = await session.get(SubmissionRow, item.submission_id)
             if existing is not None:
@@ -364,6 +373,11 @@ class SqlJobStore:
                 raise SubmissionConflictError(
                     "submission_conflict", "submission_id", "сдача с другим содержимым уже есть"
                 ) from None
+            except OperationalError as exc:
+                await session.rollback()
+                raise DependencyUnavailableError(
+                    "база данных недоступна; повторите запрос"
+                ) from exc
             return IngestStatus.ACCEPTED
 
     async def get_submission(self, submission_id: str) -> Submission | None:
@@ -372,6 +386,7 @@ class SqlJobStore:
             return _submission_from_row(row) if row else None
 
     async def create_job(self, job: AnalysisJob) -> tuple[AnalysisJob, bool]:
+        self._maybe_inject_commit_failure()
         values = {
             "job_id": job.job_id,
             "submission_id": job.submission_id,
@@ -395,6 +410,11 @@ class SqlJobStore:
                 return job, True
             except IntegrityError:
                 await session.rollback()
+            except OperationalError as exc:
+                await session.rollback()
+                raise DependencyUnavailableError(
+                    "база данных недоступна; повторите запрос"
+                ) from exc
         existing = await self._find_by_key(job.idempotency_key)
         if existing is None:
             raise RuntimeError("unknown integrity error on job insert")

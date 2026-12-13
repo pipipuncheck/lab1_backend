@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from lab1.analyzers import Analyzer
 from lab1.models import AnalysisContext, AnalysisReport, Evidence, Submission
 
+from lab3.errors import PermanentAnalyzerError, TransientAnalyzerError
 from lab3.executor import cancellation_requested
 
 
@@ -29,6 +30,7 @@ class Lab1AnalyzerAdapter:
 class ControlledBehavior:
     delay: float = 0.0
     error: str | None = None
+    error_kind: str = "runtime"
     wait_for_release: bool = False
     hang_seconds: float = 0.0
     ignore_cancel: bool = False
@@ -86,6 +88,10 @@ class ControlledAnalyzer:
             # Cooperative cancellation: поток завершается без orphan-работы.
             raise asyncio.CancelledError()  # type: ignore[name-defined]
         if behavior.error:
+            if behavior.error_kind == "transient":
+                raise TransientAnalyzerError(behavior.error)
+            if behavior.error_kind == "permanent":
+                raise PermanentAnalyzerError(behavior.error)
             raise RuntimeError(behavior.error)
 
         return AnalysisReport(

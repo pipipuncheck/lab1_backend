@@ -1,4 +1,12 @@
-"""Доменные ошибки ЛР 3 и их коды для HTTP-адаптера."""
+"""Доменные ошибки управления заданиями и их коды для HTTP-адаптера.
+
+ЛР 4 добавляет классификацию отказов и недоступность зависимости:
+- ``PermanentAnalyzerError`` — повторять бессмысленно (неверная схема,
+  недопустимый код, ошибка конфигурации);
+- ``TransientAnalyzerError`` — временная недоступность, повтор допустим;
+- ``DependencyUnavailableError`` — БД/внешняя зависимость недоступна или
+  commit не подтверждён; запрос можно безопасно повторить.
+"""
 
 
 class JobError(Exception):
@@ -33,3 +41,31 @@ class IdempotencyConflictError(JobError):
 
 class UnknownAnalyzerError(JobError):
     code = "unknown_analyzer"
+
+
+class DependencyUnavailableError(JobError):
+    """Зависимость недоступна либо результат commit неизвестен."""
+
+    code = "dependency_unavailable"
+
+
+class PermanentAnalyzerError(Exception):
+    """Ошибка анализатора, которую нельзя исправить повтором."""
+
+    code = "permanent_analyzer_error"
+
+    def __init__(self, message: str, *, code: str | None = None) -> None:
+        super().__init__(message)
+        if code is not None:
+            self.code = code
+
+
+class TransientAnalyzerError(Exception):
+    """Временная ошибка анализатора: повтор с ограничением допустим."""
+
+    code = "transient_analyzer_error"
+
+    def __init__(self, message: str, *, code: str | None = None) -> None:
+        super().__init__(message)
+        if code is not None:
+            self.code = code

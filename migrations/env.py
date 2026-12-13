@@ -1,4 +1,4 @@
-"""Alembic env: DSN из LAB3_DATABASE_URL, метаданные из lab3.persistence."""
+"""Alembic env: DSN из LAB3_DATABASE_URL, метаданные из lab3/lab4 persistence."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 from lab3.persistence import Base
+import lab4.persistence  # noqa: F401  (регистрирует таблицы ЛР 4 в metadata)
 
 config = context.config
 DEFAULT_DSN = "postgresql+psycopg://lab3:lab3@127.0.0.1:55432/lab3"
