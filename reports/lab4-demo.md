@@ -29,7 +29,7 @@
 
 ## 2. Анализатор строит отчёт
 
-`POST .../analysis` → **202**, job `job-c5f1b56a134a4bd4a13880f99a0f0cf3`, статус `succeeded`
+`POST .../analysis` → **202**, job `job-d2eef4ae5c904d9ca048cffe47dcd83f`, статус `succeeded`
 
 ```json
 {
@@ -75,20 +75,20 @@
 ```json
 [
   {
-    "decision_id": "dec-0a0f99134887486ba0f9df4bbfa610e6",
-    "report_id": "rep-030fe9fa00444e8d9865f8ddd30733dd",
+    "decision_id": "dec-5ef92f6347c74e85be863772069b0845",
+    "report_id": "rep-aac5d8754c9e4983a1d57893f69ccb44",
     "teacher_id": "teacher-1",
     "outcome": "needs_clarification",
     "rationale": "Нужно уточнить, какие фрагменты кода сгенерированы ИИ.",
-    "created_at": "2026-12-13T19:38:31.194575+00:00"
+    "created_at": "2026-12-14T17:20:24.218537+00:00"
   },
   {
-    "decision_id": "dec-655ad7c83fd44961a9d90c294d6e805e",
-    "report_id": "rep-030fe9fa00444e8d9865f8ddd30733dd",
+    "decision_id": "dec-8acb2ab031e74fdfbb94e60a1a5415df",
+    "report_id": "rep-aac5d8754c9e4983a1d57893f69ccb44",
     "teacher_id": "teacher-1",
     "outcome": "no_issue",
     "rationale": "Декларация дополнена, замечаний нет.",
-    "created_at": "2026-12-13T19:38:31.195927+00:00"
+    "created_at": "2026-12-14T17:20:24.221740+00:00"
   }
 ]
 ```
@@ -99,8 +99,8 @@
 [
   {
     "report": {
-      "report_id": "rep-030fe9fa00444e8d9865f8ddd30733dd",
-      "job_id": "job-c5f1b56a134a4bd4a13880f99a0f0cf3",
+      "report_id": "rep-aac5d8754c9e4983a1d57893f69ccb44",
+      "job_id": "job-d2eef4ae5c904d9ca048cffe47dcd83f",
       "analyzer_id": "length",
       "analyzer_version": "1.0.0",
       "payload": {
@@ -125,15 +125,15 @@
           }
         ]
       },
-      "created_at": "2026-12-13T19:38:31.180529+00:00"
+      "created_at": "2026-12-14T17:20:24.206905+00:00"
     },
     "decision": {
-      "decision_id": "dec-655ad7c83fd44961a9d90c294d6e805e",
-      "report_id": "rep-030fe9fa00444e8d9865f8ddd30733dd",
+      "decision_id": "dec-8acb2ab031e74fdfbb94e60a1a5415df",
+      "report_id": "rep-aac5d8754c9e4983a1d57893f69ccb44",
       "teacher_id": "teacher-1",
       "outcome": "no_issue",
       "rationale": "Декларация дополнена, замечаний нет.",
-      "created_at": "2026-12-13T19:38:31.195927+00:00"
+      "created_at": "2026-12-14T17:20:24.221740+00:00"
     }
   }
 ]
@@ -157,10 +157,10 @@
     "retries": 0,
     "retried_jobs": 0,
     "processing_ms": {
-      "avg": 0.0,
-      "median": 0,
-      "p95": 0.0,
-      "max": 0
+      "avg": 1.0,
+      "median": 1,
+      "p95": 1.0,
+      "max": 1
     },
     "error_codes": {}
   },

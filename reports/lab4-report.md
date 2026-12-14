@@ -158,7 +158,11 @@ teacher_decisions(decision_id PK, report_id FK, teacher_id,
 При недоступной БД liveness остаётся 200, readiness — 503
 `database_unavailable`. Ошибка commit и недоступность БД на маршрутах
 возвращают 503 `dependency_unavailable`; запрос можно безопасно повторить,
-idempotency-ключ и уникальные ограничения не создают дублей.
+idempotency-ключ и уникальные ограничения не создают дублей. Подключение к
+БД ограничено по времени (`LAB4_DB_CONNECT_TIMEOUT`, по умолчанию 3 с),
+поэтому readiness и CLI завершаются ошибкой быстро, а не ждут системный
+тайм-аут; `python -m lab4.cli summary` печатает JSON с `status: error` и
+кодом возврата 1.
 
 ## 8. Решения преподавателя
 
@@ -265,6 +269,7 @@ docker compose up --build
 ## 13. Воспроизводимость
 
 ```bash
+$env:PYTHONPATH="$PWD\src"   # если в окружении есть другой editable-пакет lab1/lab3
 python -m pytest -q
 python scripts/lab4_demo.py
 python scripts/lab4_experiments.py
@@ -273,7 +278,9 @@ docker compose --env-file .env.example config -q
 
 Ожидаемо: 98 passed / 10 skipped без PostgreSQL; демо создаёт
 `reports/lab4-demo.md`; эксперименты — `reports/lab4-experiments.json`;
-`compose config` завершается кодом 0. Для полного прогона с БД:
+`compose config` завершается кодом 0. `PYTHONPATH` нужен только локально:
+скрипты сами добавляют `src/`, а в Docker пакет устанавливается в образ.
+Для полного прогона с БД:
 
 ```bash
 $env:LAB3_DATABASE_URL='postgresql+psycopg://lab3:lab3@127.0.0.1:55432/lab3'

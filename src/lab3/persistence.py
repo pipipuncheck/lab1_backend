@@ -332,8 +332,13 @@ class InMemoryJobStore:
         return tuple(sorted(items, key=lambda r: r.created_at))
 
 
-def make_session_factory(dsn: str) -> async_sessionmaker[AsyncSession]:
-    engine = create_async_engine(dsn, pool_pre_ping=True)
+def make_session_factory(
+    dsn: str, *, connect_timeout: float | None = None
+) -> async_sessionmaker[AsyncSession]:
+    options: dict[str, object] = {"pool_pre_ping": True}
+    if connect_timeout is not None:
+        options["connect_args"] = {"connect_timeout": int(connect_timeout)}
+    engine = create_async_engine(dsn, **options)
     return async_sessionmaker(engine, expire_on_commit=False)
 
 

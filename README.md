@@ -55,15 +55,19 @@ curl http://127.0.0.1:8000/health/ready
 # 3. Без Docker (PostgreSQL на 55432)
 $env:LAB3_DATABASE_URL='postgresql+psycopg://lab3:lab3@127.0.0.1:55432/lab3'
 $env:LAB3_AUTH_TOKENS='{"student-token":{"role":"student","subject_id":"student-1"},"teacher-token":{"role":"teacher","subject_id":"teacher-1","assignment_id":"assignment-demo"}}'
+# Важно: явно ставим src первым в sys.path, если в окружении уже установлен
+# другой пакет lab1/lab3 (editable-копия из другой лабораторной).
+$env:PYTHONPATH="$PWD\src"
 alembic upgrade head
 python -m pytest -q
 python scripts/lab4_demo.py          # reports/lab4-demo.md
 python scripts/lab4_experiments.py   # reports/lab4-experiments.json
-uvicorn lab4.server:app --factory
+python -m uvicorn lab4.server:app --factory
 ```
 
 CLI диагностики: `python -m lab4.cli summary`, `python -m lab4.cli attempts
 <job_id> --assignment assignment-demo`, `python -m lab4.cli decide ...`.
+В Docker `PYTHONPATH` не нужен: пакет устанавливается в образ из `src/`.
 
 Полный отчёт: [reports/lab4-report.md](reports/lab4-report.md).
 Сценарии отказов: [reports/lab4-experiments.json](reports/lab4-experiments.json).

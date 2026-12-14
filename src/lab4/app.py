@@ -95,7 +95,10 @@ def build_app(
 ) -> Lab4App:
     configure_logging()
     store = Lab4SqlStore(
-        make_session_factory(dsn or os.getenv("LAB3_DATABASE_URL", DEFAULT_DSN))
+        make_session_factory(
+            dsn or os.getenv("LAB3_DATABASE_URL", DEFAULT_DSN),
+            connect_timeout=float(os.getenv("LAB4_DB_CONNECT_TIMEOUT", "3")),
+        )
     )
     analyzers: dict[str, AnalyzerAdapter] = {
         "length": Lab1AnalyzerAdapter(LengthAnalyzer()),

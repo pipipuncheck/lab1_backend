@@ -11,6 +11,7 @@ import sys
 from lab3.models import Principal
 
 from lab4.app import build_app
+from lab4.logging import safe_error
 from lab4.models import DecisionOutcome, TeacherDecisionInput
 
 
@@ -22,51 +23,61 @@ async def _run(args: argparse.Namespace) -> int:
     bundle = build_app(recover_on_startup=False)
     service = bundle.service
     try:
-        if args.command == "summary":
+        try:
+            if args.command == "summary":
+                _print(
+                    {
+                        "summary": await service.summary(),
+                        "retry_policy": service.retry_description(),
+                    }
+                )
+            elif args.command == "recover":
+                report = await service.startup_recover(args.mode)
+                for job in await service.store.list_jobs():
+                    if job.status.value in {"pending", "running"}:
+                        await service.executor.wait(job.job_id)
+                _print(report.as_dict())
+            elif args.command == "attempts":
+                principal = Principal(
+                    role="teacher", subject_id="cli", assignment_id=args.assignment
+                )
+                await service.get_job(args.job_id, principal)
+                attempts = await service._lab4_store.list_attempts(args.job_id)
+                _print([attempt.as_dict() for attempt in attempts])
+            elif args.command == "decisions":
+                principal = Principal(
+                    role="teacher", subject_id="cli", assignment_id=args.assignment
+                )
+                decisions = await service.list_decisions(args.report_id, principal)
+                _print([decision.as_dict() for decision in decisions])
+            elif args.command == "decide":
+                principal = Principal(
+                    role="teacher", subject_id="cli", assignment_id=args.assignment
+                )
+                decision = await service.decide(
+                    args.report_id,
+                    TeacherDecisionInput(
+                        outcome=DecisionOutcome(args.outcome), rationale=args.rationale
+                    ),
+                    principal,
+                )
+                _print(decision.as_dict())
+            elif args.command == "feedback":
+                principal = Principal(
+                    role="teacher", subject_id="cli", assignment_id=args.assignment
+                )
+                _print(await service.feedback(args.submission, principal))
+            else:
+                return 2
+        except Exception as exc:  # БД/сеть: короткий JSON вместо трейсбека
             _print(
                 {
-                    "summary": await service.summary(),
-                    "retry_policy": service.retry_description(),
+                    "status": "error",
+                    "error": type(exc).__name__,
+                    "message": safe_error(exc),
                 }
             )
-        elif args.command == "recover":
-            report = await service.startup_recover(args.mode)
-            for job in await service.store.list_jobs():
-                if job.status.value in {"pending", "running"}:
-                    await service.executor.wait(job.job_id)
-            _print(report.as_dict())
-        elif args.command == "attempts":
-            principal = Principal(
-                role="teacher", subject_id="cli", assignment_id=args.assignment
-            )
-            await service.get_job(args.job_id, principal)
-            attempts = await service._lab4_store.list_attempts(args.job_id)
-            _print([attempt.as_dict() for attempt in attempts])
-        elif args.command == "decisions":
-            principal = Principal(
-                role="teacher", subject_id="cli", assignment_id=args.assignment
-            )
-            decisions = await service.list_decisions(args.report_id, principal)
-            _print([decision.as_dict() for decision in decisions])
-        elif args.command == "decide":
-            principal = Principal(
-                role="teacher", subject_id="cli", assignment_id=args.assignment
-            )
-            decision = await service.decide(
-                args.report_id,
-                TeacherDecisionInput(
-                    outcome=DecisionOutcome(args.outcome), rationale=args.rationale
-                ),
-                principal,
-            )
-            _print(decision.as_dict())
-        elif args.command == "feedback":
-            principal = Principal(
-                role="teacher", subject_id="cli", assignment_id=args.assignment
-            )
-            _print(await service.feedback(args.submission, principal))
-        else:
-            return 2
+            return 1
     finally:
         await service.executor.stop()
     return 0
